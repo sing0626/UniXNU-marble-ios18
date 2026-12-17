@@ -1,5 +1,11 @@
 # UniXNU marble
 
+**Experimental iOS 18.7.11 / 22H384 fork of [FoXLinne/UniXNU_marble](https://github.com/FoXLinne/UniXNU_marble).**
+This repository tracks iOS 18 only. See the [UniXNU porting record](porting.toml)
+and [current iOS 18 findings](docs/IOS18-PORT.md). The
+[legacy iOS 16 repository](https://github.com/sing0626/UniXNU-marble) is discontinued.
+No boot image, firmware bundle, private log, or device backup is included in this update.
+
 Redmi Note 12 Turbo / POCO F5，SM7475、Adreno 725，iOS 18.7.11（22H384）。
 
 主线以 **apple-usb-v1** 为基准。八核 XNU 接管 Apple USB，显示刷新率 120 Hz，图形栈采用 NativeMetal。原包真机记录中 SpringBoard 与 backboardd 均已运行。各功能验证范围见[功能进度](docs/IOS18-PORT.md)。

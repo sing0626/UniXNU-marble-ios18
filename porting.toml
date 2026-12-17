@@ -1,0 +1,259 @@
+schema_version = 1
+
+[device]
+name = "marble"
+soc = "SM7475"
+os_profile = "ios-18.7.11-22H384"
+summary = "Experimental iOS 18.7.11 port for POCO F5 / Redmi Note 12 Turbo. Based on FoXLinne/UniXNU_marble. Local v83 observations are not a reproducible build or a working cellular claim."
+
+[[area]]
+id = "configuration"
+status = "planned"
+components = ["ArmDTPlatform","SoftwareAES","AppleKeyStoreState"]
+paths = ["board.toml","feeds.toml","configs/marble_ios18_defconfig","patches/xnu/series"]
+inputs = ["SM7475 board, iOS 18.7.11 (22H384), pinned upstream inputs"]
+configuration = ["board.os_profile, feeds.toml, the iOS 18 defconfig and ordered XNU patch series"]
+procedure = ["Review selected components and pinned inputs before attempting a build."]
+findings = ["The fork inherits the upstream iOS 18 configuration; this documentation change does not alter it."]
+completion = ["A clean source checkout resolves every required input and produces a reproducible build."]
+limits = ["No clean build was run for this record."]
+next_action = ["Record the exact resolved revisions and verify a clean build."]
+
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["firmware/**","package/MarblePkg/**"]
+inputs = ["Marble UEFI, DarwinBoot and a local matching payload"]
+configuration = ["board.toml firmware.dsc, firmware.fd and payload.loader"]
+procedure = ["Check the firmware and system image identities before correlating prior boot results."]
+findings = ["The board uses a UEFI firmware loader; the local v83 experiment reached userspace."]
+completion = ["Record repeatable boot and a matching firmware and payload handoff."]
+limits = ["v83 is a local experiment, not a firmware release or a build of this exact source commit."]
+next_action = ["Pin the tested firmware and payload revisions before a new boot test."]
+
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmCpu"]
+paths = ["package/MarbleCpu.cpp","package/MarbleCpuSleep.c","dts/marble.dts"]
+inputs = ["SM7475 CPU topology, PSCI, GIC and platform timer"]
+configuration = ["MarbleCpu implementation and board DTS"]
+procedure = ["Compare declared topology and interrupt paths against measured bring-up evidence."]
+findings = ["Board-specific CPU and idle integration exists in the upstream source."]
+completion = ["Verify CPU entry, timer interrupts, IPIs and idle transitions for the enabled cores."]
+limits = ["No fresh timer, IPI or core-coverage measurements accompany this fork setup."]
+next_action = ["Record CPU affinity and timer/IPI results from a pinned candidate."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/MarbleCpu.cpp"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "memory"
+status = "planned"
+components = ["ArmSmmu4K"]
+paths = ["dts/marble.dts","package/MarbleAppsSmmu.c"]
+inputs = ["DRAM handoff, reservations and DMA-capable device buffers"]
+configuration = ["Board DTS, payload.dram_size and Apps SMMU integration"]
+procedure = ["Review declared intervals against the actual firmware handoff and chip variant."]
+findings = ["The source includes Apps SMMU integration; the configured DRAM profile is not an inventory of all retail variants."]
+completion = ["Validate reserved ranges and DMA mappings without overlaps on the tested device."]
+limits = ["No new DRAM map, coherency or DMA validation was run."]
+next_action = ["Compare the selected variant's map and tested device mappings."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/MarbleAppsSmmu.c"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "storage"
+status = "planned"
+components = ["RamBlock"]
+paths = ["package/MarbleUfs.cpp","package/MarbleRootDisk.cpp"]
+inputs = ["UFS host, root image and persistent Data kept separate"]
+configuration = ["Marble UFS and root-disk implementations"]
+procedure = ["Compare root-mount and Data results against the boot record for the exact candidate."]
+findings = ["The local v83 candidate reached userspace; this does not establish persistent Data integrity."]
+completion = ["Demonstrate repeatable root mounts and confirm preservation of existing partitions and Data."]
+limits = ["No partition operation was run for this record."]
+next_action = ["Collect repeated boot and root-mount outcomes on a pinned test image."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/MarbleUfs.cpp"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "display"
+status = "planned"
+components = ["GopFramebuffer"]
+paths = ["package/MarbleDisplay.cpp","package/MarbleBacklight.cpp"]
+inputs = ["Firmware framebuffer and Marble display/backlight path"]
+configuration = ["Initial GOP framebuffer and board display driver"]
+procedure = ["Compare the firmware handoff with userspace presentation records."]
+findings = ["The upstream source contains display and backlight integration; v83 reaching userspace is not a display-quality measurement."]
+completion = ["Verify geometry, brightness, presentation and resume without corruption."]
+limits = ["Resolution, frame pacing and long-run stability were not measured for v83."]
+next_action = ["Identify the mode and capture presentation results for a pinned image."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/MarbleDisplay.cpp"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "input"
+status = "planned"
+components = ["QcomGeniSpi"]
+paths = ["package/MarbleTouch.cpp","package/MarbleButtons.cpp","package/MarbleHid18.cpp"]
+inputs = ["Touch controller, board input bus and physical buttons"]
+configuration = ["Marble input drivers and QcomGeniSpi component selection"]
+procedure = ["Review source and retain separate evidence for touch, keys and recovery input."]
+findings = ["Upstream contains board input integration; no new input results were collected in the baseband round."]
+completion = ["Verify coordinates, gestures and keys in iOS, including after resume."]
+limits = ["No fresh input verification is claimed here."]
+next_action = ["Record physical touch and key behavior independently from modem work."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/MarbleTouch.cpp"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["package/MarbleGpu.cpp","package/MarbleAdreno.cpp","package/MarbleGmu.cpp"]
+inputs = ["Adreno 725 and matching GMU, kernel and graphics frontend"]
+configuration = ["Marble Adreno and GMU source; graphics frontend is separately sourced"]
+procedure = ["Match exact kernel/frontend revisions before comparing frame and fence results."]
+findings = ["Upstream has separate GPU and NativeMetal records; these are not v83 modem-test results."]
+completion = ["Verify sustained frames and fences without GPU faults on a pinned build."]
+limits = ["No new GPU run was performed during this documentation update."]
+next_action = ["Link reproducible rendering and stability results to matching revisions."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/MarbleGpu.cpp"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["feeds.toml","package/MarbleBluetooth.cpp"]
+inputs = ["Wi-Fi and Bluetooth hardware, compatible firmware and OS interfaces"]
+configuration = ["Ath12kWifi feed and Marble Bluetooth integration"]
+procedure = ["Check Wi-Fi and Bluetooth results separately from cellular registration."]
+findings = ["Upstream records Wi-Fi association and DHCP observations; no new AirDrop or BLE verification is claimed."]
+completion = ["Verify association, packet transfer, reconnect and Bluetooth behavior on the same build."]
+limits = ["Earlier Wi-Fi evidence is not proof of AirDrop, BLE or v83 reconnect stability."]
+next_action = ["Run and record separate association, transfer and reconnect checks on a pinned build."]
+
+[[area.evidence]]
+kind = "source"
+reference = "docs/IOS18-PORT.md"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "cellular"
+status = "planned"
+components = []
+paths = ["package/MarbleQrtr.c","docs/IOS18-PORT.md"]
+inputs = ["Modem firmware, EFS/NV preservation, QRTR/QMI and compatible iOS telephony integration"]
+configuration = ["Marble QRTR source; the v82/v83 experiments are local, not reproduced from this commit"]
+procedure = ["Compare existing v82 and v83 observations before deciding on another device test."]
+findings = ["Local v83 reached userspace; the kernel enumerated 46 modem services and CommCenter opened AppleBaseband. Both rounds reported output did not return done, with no observed firmware transfer."]
+completion = ["Verify successful initialization before separate SIM registration, call, SMS, VoLTE and mobile-data checks."]
+limits = ["The early exit is unexplained. No SIM registration, call, SMS, VoLTE, IPA/QMAP data session or retail readiness is verified."]
+next_action = ["Identify the earliest failing updater step and its return code from existing evidence before considering a new instrumented test."]
+
+[[area.evidence]]
+kind = "source"
+reference = "docs/IOS18-PORT.md"
+result = "Sanitized summary of local observations; not a public reproduction or device-verification artifact."
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["package/MarbleAudio.cpp","package/MarbleAdsp.cpp","package/MarbleHaptics.cpp"]
+inputs = ["ADSP, audio routes, speaker and haptic hardware"]
+configuration = ["MarbleAudio, MarbleAdsp and MarbleHaptics integration"]
+procedure = ["Treat route bring-up, lock-screen playback and haptics as separate checks."]
+findings = ["Upstream has audio integration and prior speaker caveats; the v83 baseband round did not verify audio."]
+completion = ["Verify stable playback, recording and haptics through lock and resume."]
+limits = ["No fresh speaker, capture or haptics result here."]
+next_action = ["Run separate audio and haptic acceptance checks after pinning a test candidate."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/MarbleAudio.cpp"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["package/MarbleBattery.cpp","package/MarbleCharging.cpp","package/MarblePmgr.cpp"]
+inputs = ["Battery, charging, clocks and board power states"]
+configuration = ["Marble battery, charging and power manager source"]
+procedure = ["Record battery readings and transition behavior using a matched test image."]
+findings = ["Upstream contains board battery and charging integration; no new transition run was performed."]
+completion = ["Confirm telemetry units, charging behavior and safe sleep, wake and shutdown."]
+limits = ["No fresh power regression data for v83."]
+next_action = ["Collect a sleep/wake and charging matrix with source provenance."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/MarbleBattery.cpp"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = ["XnuPrelink"]
+paths = ["board.toml","docs/BUILDING.md","patches/xnu/series"]
+inputs = ["Matching iOS 18.7.11 input, XNU source and required locally supplied payload and firmware"]
+configuration = ["Board payload and kernel settings, the documented build workflow and ordered patches"]
+procedure = ["Resolve inputs and record source and output hashes before any device validation."]
+findings = ["This fork is an iOS 18 source baseline; the local v83 image is not published."]
+completion = ["Build from a pinned checkout with declared inputs and a verifiable artifact manifest."]
+limits = ["No system image, development firmware, backup, or complete reproducible v83 build is provided."]
+next_action = ["Verify the documented build in a clean environment with required inputs supplied locally."]
+
+[[area.evidence]]
+kind = "source"
+reference = "docs/BUILDING.md"
+result = "Upstream source or documentation for this area; not verification of this fork's build."
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["docs/DEBUG.md","docs/IOS18-PORT.md","CURRENT.json"]
+inputs = ["Source revision, candidate identity and minimal sanitized observations"]
+configuration = ["Upstream debug procedure and fork's published status summary"]
+procedure = ["Correlate the first failing event across logs; separate evidence and hypotheses."]
+findings = ["Missing completion is observed; the underlying updater return code was not captured."]
+completion = ["A candidate-specific result includes source revision, method and shareable evidence."]
+limits = ["Raw logs and private device data are intentionally not published."]
+next_action = ["Find a non-invasive way to distinguish the first failure branch before repeating the experiment."]
+
+[[area.evidence]]
+kind = "source"
+reference = "docs/DEBUG.md"
+result = "Upstream source or documentation for this area; not verification of this fork's build."

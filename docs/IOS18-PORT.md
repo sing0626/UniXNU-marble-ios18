@@ -19,3 +19,15 @@
 | 界面 | 标准缩放恢复多处布局，手动锁屏可触发 SpringBoard | 键盘右缘裁切、照片墙纸添加、横屏显示 |
 
 NativeMetal 主机测试中， `test_iosurface_active_ro_then_rw_shadow_fallback` 在 `05b23e9` 与 `3ecd503` 均触发 `yShadow` 断言。PM4 单测通过，额外解码比对需要 `cffdump`。
+
+## Cellular bring-up (2026-12-18)
+
+Local experimental candidate v83 reached iOS 18.7.11 userspace. The kernel
+enumerated 46 modem services and CommCenter opened AppleBaseband. The v82 and
+v83 records show that initialization did not return completion and no firmware
+transfer was observed. The earliest updater failure and return code still need
+confirmation. SIM registration, calls, SMS, VoLTE and mobile data are unverified.
+
+This records a local experiment, not a device-verification claim for the public
+fork's exact source. No new device test was run to prepare this documentation.
+See the [structured porting record](../porting.toml).
