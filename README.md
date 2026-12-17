@@ -1,46 +1,38 @@
-# UniXNU marble
+# UniXNU Marble · iOS 18
 
-**Experimental iOS 18.7.11 / 22H384 fork of [FoXLinne/UniXNU_marble](https://github.com/FoXLinne/UniXNU_marble).**
-This repository tracks iOS 18 only. See the [UniXNU porting record](porting.toml)
-and [current iOS 18 findings](docs/IOS18-PORT.md). The
-[legacy iOS 16 repository](https://github.com/sing0626/UniXNU-marble) is discontinued.
-No boot image, firmware bundle, private log, or device backup is included in this update.
+**English** · [繁體中文](README.zh-Hant.md)
 
-Redmi Note 12 Turbo / POCO F5，SM7475、Adreno 725，iOS 18.7.11（22H384）。
+Experimental **iOS 18.7.11 (22H384)** port for **POCO F5 / Redmi Note 12 Turbo** (`marble`, Snapdragon SM7475, Adreno 725). This is a fork of [FoXLinne/UniXNU_marble](https://github.com/FoXLinne/UniXNU_marble). The [iOS 16 port](https://github.com/sing0626/UniXNU-marble) is discontinued.
 
-主线以 **apple-usb-v1** 为基准。八核 XNU 接管 Apple USB，显示刷新率 120 Hz，图形栈采用 NativeMetal。原包真机记录中 SpringBoard 与 backboardd 均已运行。各功能验证范围见[功能进度](docs/IOS18-PORT.md)。
+**The screen displays the iOS desktop, and desktop touch has worked on hardware. The port is not ready for everyday phone use.** The table separates earlier upstream observations from the local v83 experiment. It does not claim that every result was reproduced on v83 or on a clean build of this fork.
 
-## UFS 与 Data 容量
+## Device status
 
-真机验证版本 `data240-usb-v1` 沿用 `apple-usb-rebuild-v1` 的八核内核和运行插件。在约 256 GiB 的 `unixnu` 分区内，APFS Data 容器从 64 GiB 扩至 **240 GiB**，原卷 UUID 保持一致。系统镜像和更新空间约占 16 GiB。启动后 iOS 报告总容量 240 GiB，当时用户可用约 218.2 GiB。
+| Feature | Status | What worked | What is still missing |
+| --- | --- | --- | --- |
+| Boot and storage | Observed | iOS has reached the desktop on upstream candidates. UFS boot and a 240 GiB APFS Data configuration were recorded on a compatible test device. Local v83 reached userspace. | This is not a capacity guarantee or an upgrade path for all devices. |
+| Display and brightness | Works with limitations | The desktop and lock screen render. An upstream baseline recorded 120 Hz. | Some candidates flickered during dimming or wake. Stable refresh and deep-sleep wake are not verified for v83. |
+| Touch and buttons | Works with limitations | Upstream recorded working desktop touch; this is not a display-only boot. | Full gesture coverage and wake by touch or buttons have not been rechecked on v83. |
+| GPU and UI | Observed | NativeMetal rendered the desktop, Safari and Settings in upstream testing. | Not all apps or games are verified; no v83 smoothness or long-run result. |
+| Video | Observed | Prior tests recorded H.264 and HEVC playback, including selected 1080p60 and 4K30 samples. | VP9, continuous switching and app compatibility are not fully verified. |
+| Wi-Fi | Observed | Association, DHCP and packet reception after sleep were recorded upstream. | Reconnect behavior depends on the candidate; AirDrop is unverified. |
+| Bluetooth | Partial | A Bluetooth mouse paired and reconnected in earlier testing. | AirPods dropped after being taken out of the case. Bluetooth audio, keyboard and BLE compatibility are not established. |
+| USB and debugging | Observed | Earlier builds recorded Apple USB, pairing and USB log capture. | Lock-screen and hot-plug recovery still need broader coverage. |
+| Speaker and haptics | Partial | Earlier candidates played audio and passed an internal vibration self-test. | Reliable audio after locking and system-wide haptics are unverified on v83. |
+| Cellular and SIM | Blocked | Local v83 exposed modem services and CommCenter opened the baseband interface. Firmware transfer was not observed to start. | SIM registration, calls, SMS, VoLTE and mobile data are unverified. |
+| Battery, charging and sleep | Partial | Upstream recorded battery and charging data and automatic lock behavior. | Standby drain and reliable deep-sleep wake are not established. |
+| Camera, location and other sensors | Unverified | No acceptable result for this fork is documented. | No support claim. |
 
-构建脚本根据本机 `inputs/board.json` 选择 [64 GiB 配置](profiles/marble-storage-22H384.json)或 [240 GiB 配置](profiles/marble-storage-22H384-240g.json)。容量决定 Data 的起始位置。**修改配置不会扩展 APFS 容器**，已有设备须按[卷迁移说明](docs/WORKSPACE.md#data-卷与临时启动包)完成迁移后再使用新配置。仓库提供打包配置和验证记录，真机迁移使用的临时维护镜像及设备数据留在仓库之外。
+## What may be published
 
-## 复用修改
+- **Allowed:** original source and patches with documented provenance and redistribution rights, reviewed build configuration, documentation, synthetic test fixtures and sanitized test summaries. Preserve [license and attribution notices](LICENSE).
+- **Prohibited:** iOS system images, IPSWs, boot images, proprietary firmware or binary drivers without redistribution rights, device backups or partition dumps (including EFS/NV/Data), raw hardware logs or captures, credentials and signing keys, hardware identifiers (including IMEI, serial numbers and MAC addresses), personal data and unreviewed build outputs.
+- This applies to commits, pull requests, Issues, Actions artifacts, GitHub Releases and external download links. **If the license or privacy status is unclear, do not upload it.** Keep locally supplied inputs out of the repository.
 
-| 目标 | 入口 |
-| --- | --- |
-| 移植单个驱动 | [组件补丁和上游版本](patches/README.md)，附应用、校验与更新方法 |
-| 重建 XNU | [22 个补丁的应用顺序](patches/xnu/series)，目标为 XNU 11417.140.69 |
-| 查找板级改动 | [package](package)、[HAL](hal)、[驱动源码](ios18/sources) |
-| 复用图形修复 | [NativeMetal 配套分支](https://github.com/FoXLinne/NativeMetal/tree/port/marble-a725-ios18)、[Mesa 编译器补丁](patches/mesa/native-metal-ios18.patch) |
-| 核对原包与重建结果 | [版本与文件摘要](profiles/apple-usb-v1.json)、[构建核对记录](docs/BRINGUP.md) |
+## Build and project records
 
-设备仓中的组件源码包含对应修改，构建脚本从这里取用。独立补丁供其他设备在指定的上游提交上应用。板级依赖、固件与启动参数请按目标设备调整。
+- [Build setup and local inputs](docs/BUILDING.md) · [Workspace guide](docs/WORKSPACE.md) · [Troubleshooting](docs/DEBUG.md)
+- [Detailed iOS 18 status](docs/IOS18-PORT.md) · [Structured UniXNU porting record](porting.toml) · [Current candidate metadata](CURRENT.json)
+- [Patch provenance](patches/README.md) · [NativeMetal companion branch](https://github.com/FoXLinne/NativeMetal/tree/port/marble-a725-ios18)
 
-## 工作区
-
-在工作区根目录检出两个仓库。浅克隆可以节省下载量。
-
-```sh
-git clone --depth 1 -b port/ios18.7.11-marble https://github.com/FoXLinne/UniXNU_marble.git work/UniXNU-marble
-git clone --depth 1 -b port/marble-a725-ios18 https://github.com/FoXLinne/NativeMetal.git work/upstream/NativeMetal
-cd work/UniXNU-marble
-python3 scripts/test_marble_sources.py
-```
-
-完整打包需要本机的系统镜像、固件、编译工具和设备输入。按[构建说明](docs/BUILDING.md)准备后执行 `./marble build NAME`，使用 `./marble verify NAME` 离线核验。[日常操作](docs/WORKSPACE.md)介绍临时启动和回退，[调试说明](docs/DEBUG.md)介绍 USB 与无线日志。
-
-## 历史版本
-
-[iOS 17、旧版 Metal 转译器和原始集成补丁](https://github.com/FoXLinne/UniXNU_marble/tree/1bcdfd353009e5227afec3c2296e8c4453a05784)保存在 Git 历史中。[早期实验记录](records/README.md)按问题索引。iOS 27 在[独立分支](https://github.com/FoXLinne/UniXNU_marble/tree/port/ios27.2-marble)维护。
+This is a source repository, not a downloadable ROM. Build and test results must identify the exact candidate and source revision.
