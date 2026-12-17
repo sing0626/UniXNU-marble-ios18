@@ -15,12 +15,12 @@ Experimental **iOS 18.7.11 (22H384)** port for **POCO F5 / Redmi Note 12 Turbo**
 | Touch, keyboard and buttons | Basic touch and keyboard working | Control Center responded to taps on December 16. The maintainer confirmed normal keyboard input on December 18. | Full gesture and hardware-button coverage is not documented. |
 | GPU and UI | Partial | The local device displayed the Lock Screen and Home Screen; v83 logs show the UI processes running. | GPU acceleration, Safari, games and long-run rendering are not verified by these observations. |
 | Video | Unverified | No local playback result was confirmed for this table. | Codecs, resolution and dropped frames are unverified. |
-| Wi-Fi and AirDrop | Wi-Fi working | The maintainer confirmed normal Wi-Fi use on December 18. | AirDrop, throughput and reconnect behavior are not confirmed. |
+| Wi-Fi and AirDrop | Wi-Fi working | The maintainer confirmed normal Wi-Fi use. A December 18 read-only v83 check also observed bidirectional packet traffic on the Wi-Fi interface. | End-to-end DNS/HTTPS success, throughput, reconnect behavior and AirDrop were not independently verified in that check. |
 | Bluetooth | Partial | Round 6 confirmed Bluetooth could be enabled and disabled and could discover a nearby host. | Pairing with that host failed; audio and accessory compatibility are not verified. |
 | USB and debugging | Diagnostic access observed | The local test workflow captured diagnostic logs from the device. | Ordinary iOS USB pairing, hot-plug recovery and locked-screen behavior are not claimed. |
 | Speakers and haptics | Both speakers audible; low volume | The maintainer heard sound from both the top and bottom speakers, but reported low volume. | Playback after locking and physical haptics are not verified. |
 | Cellular and SIM | Blocked | v83 exposed modem services and CommCenter opened the baseband interface. No firmware transfer start was observed. | The updater returned no completion. SIM registration, calls, SMS, VoLTE and mobile data are unverified. |
-| Battery, charging and sleep | Unverified | No local charging or standby outcome was confirmed for this table. | Battery readings, charging stability, standby drain and reliable wake are unverified. |
+| Battery, charging and sleep | Telemetry observed | A read-only v83 check reported battery level, voltage, current and temperature, and detected USB input power. | A single reading does not establish a charging curve, fast charging, hot-plug behavior, standby drain or reliable wake. |
 | Camera, location and other sensors | Unverified | No local functional result was confirmed for this table. | No support claim. |
 
 ## What may be published
