@@ -378,6 +378,7 @@ int native_marble_metal_prepare(proc_t process, user_addr_t scratch)
         "/Library/Wallpaper/Collections/iOS_17~iphone.wallpaperCollection/Wallpapers/7565.iOS_17-375w-812h@3x~iphone.wallpaper/Wallpaper.plist",
         &native_gpu_addon2_stage, &native_gpu_addon2_status);
     printf("MarbleMetal: wallpaper mount=%d/%d\n", native_gpu_addon2_stage, native_gpu_addon2_status);
+    if (native_gpu_addon2_stage == 1 && native_gpu_addon2_status == ENOENT) native_gpu_addon2_status = 0;
     if (native_gpu_addon2_status) return native_gpu_addon2_status;
     static const char timing_source[] = "/private/var/ngpu/event-timing";
     static const char timing_target[] = "/System/Library/EventTimingProfiles";
@@ -387,6 +388,7 @@ int native_marble_metal_prepare(proc_t process, user_addr_t scratch)
         "/System/Library/EventTimingProfiles/D84.Default.plist",
         &native_gpu_addon3_stage, &native_gpu_addon3_status);
     printf("MarbleMetal: event timing mount=%d/%d\n", native_gpu_addon3_stage, native_gpu_addon3_status);
+    if (native_gpu_addon3_stage == 1 && native_gpu_addon3_status == ENOENT) native_gpu_addon3_status = 0;
     uint32_t appsync = 0;
     PE_parse_boot_argn("appsync", &appsync, sizeof(appsync));
     if (appsync == 1) {

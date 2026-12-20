@@ -1,0 +1,24 @@
+From ec176fdb3b4488eff28827238190226513289ad0 Mon Sep 17 00:00:00 2001
+From: sing0626 <sing0626@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 16:51:10 +0800
+Subject: [PATCH 3/3] adapt: drop scheduled-present helper check for old base
+ (A725 sync path remains)
+
+---
+ objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm b/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm
+index e34c009..737a0d7 100644
+--- a/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm
++++ b/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm
+@@ -21817,8 +21817,7 @@ - (void)_executeCommitOnSubmitQueue {
+     }();
+     BOOL glNeedsDirectIoSurfaceSync = NO;
+     if (!sDisableGlIoSurfaceSync && _queue &&
+-        (_queue->_isOpenGLQueue || _queue->_openGLModeEnabled) &&
+-        !nm_v2_scheduled_present_enabled((st && st->_devInfo.chip_id) ? st->_devInfo.chip_id : NM_ADRENO740_CHIP_ID)) {
++        (_queue->_isOpenGLQueue || _queue->_openGLModeEnabled)) {
+         auto hasIoSurfaceWrite = [](const std::vector<NMV2DirectAccessRecord> &recs) -> BOOL {
+             for (const NMV2DirectAccessRecord &d : recs) {
+                 if (d.isWrite && (d.range.iosurfaceId != 0u || d.range.fallbackSurfPtr != 0ULL)) {

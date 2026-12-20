@@ -491,7 +491,8 @@ extern "C" bool native_gop_direct_scale(uint32_t width, uint32_t height);
 bool native_gop_direct_scale_supported(uint32_t width, uint32_t height)
 {
     // The two iOS 18 display zoom modes in profiles/marble-display.toml.
-    const bool displayMode = (width == 1125 && height == 2436) || (width == 960 && height == 2079);
+    const bool displayMode = (width == 1125 && height == 2436) || (width == 960 && height == 2079) ||
+                             (width == 1125 && height == 2500) || (width == 960 && height == 2133);
     return displayMode && ready && mailbox->pipe_mask == 1 &&
            mailbox->width == 1080 && mailbox->height == 2400 &&
            marble_scanout_registers[0][1] == 0 &&
