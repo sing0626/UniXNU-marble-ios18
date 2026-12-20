@@ -657,8 +657,19 @@ int apple80211(bool set, apple80211req &rq) {
   case kAssociateResult: return answer_value(rq, static_cast<uint32_t>(gAssocResult));
   case kSupportedChannels: case kHwSupportedChannels: {
     out.chans.version = 1; unsigned n = 0;
-    static const uint16_t known[] = { 2412, 2417, 2422, 2427, 2432, 2437, 2442, 2447, 2452, 2457, 2462, 5180, 5200, 5220, 5240, 5745, 5765, 5785, 5805, 5825 };
-    for (uint16_t f : known) { fill_channel(*reinterpret_cast<channel *>(&out.chans.list[n]), f); out.chans.list[n].flags |= 0x80; n++; }
+    for (int i = 0, count = nw_wifi_channel_count(); i < count && n < 400; ++i) {
+      nw_channel_info band{};
+      if (nw_wifi_channel_get(static_cast<unsigned>(i), &band) || (band.flags & 1) ||
+          band.frequency >= 5925) continue;
+      fill_channel(*reinterpret_cast<channel *>(&out.chans.list[n]), band.frequency);
+      out.chans.list[n].flags |= 0x80;
+      n++;
+    }
+    if (!n) {
+      // shortcut: fallback before wiphy channels publish
+      static const uint16_t known[] = { 2412, 2417, 2422, 2427, 2432, 2437, 2442, 2447, 2452, 2457, 2462, 5180, 5200, 5220, 5240, 5745, 5765, 5785, 5805, 5825 };
+      for (uint16_t f : known) { fill_channel(*reinterpret_cast<channel *>(&out.chans.list[n]), f); out.chans.list[n].flags |= 0x80; n++; }
+    }
     out.chans.count = n; return copy_out(rq, &out.chans, sizeof out.chans); }
   case kScanResult: {
     nw_bss_info b; const int count = nw_wifi_bss_count();
