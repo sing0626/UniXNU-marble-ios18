@@ -31,3 +31,10 @@ confirmation. SIM registration, calls, SMS, VoLTE and mobile data are unverified
 This records a local experiment, not a device-verification claim for the public
 fork's exact source. No new device test was run to prepare this documentation.
 See the [structured porting record](../porting.toml).
+
+## Phase 1 dual-SIM 5G, overnight wake, AppSync 22H384, and 5 GHz Wi-Fi (2026-12-19/20)
+
+- **Dual-SIM 5G NSA data (`run12`, `MARBLE_VOICE_INPUTS=0`)**: With Fixes A–H documented in [scripts/cellular_phase1/README.md](../scripts/cellular_phase1/README.md), both physical USIMs registered on LTE/5G NSA (`-90 dBm`), both carrier names displayed, and live 5G NSA web browsing succeeded with Wi-Fi disabled. Read-only `LUN4`/`LUN5` boundaries and `kernel.macho.adt` were preserved. Voice/VoLTE/SMS remain unimplemented (Phase 2).
+- **Overnight sleep/wake stability**: A 6.5-hour soak captured `391/391` samples with zero cellular drops and clean screen wake.
+- **AppSync 22H384**: Adding the missing `application-identifier` repair trigger in [scripts/appsync/AppSync.m](../scripts/appsync/AppSync.m) enabled on-device installation via `unixnu-appinst` and launch of an unencrypted open-source IPA (`SimpMusic 2.8.0`). Encrypted App Store / FairPlay IPAs and Apple ID sign-in remain unsupported / out of scope.
+- **5 GHz Wi-Fi limitation**: 2.4 GHz operates normally (`-11 dBm` nearby), while 5 GHz scans are attenuated by ~55–60 dB (`-83 dBm` max; all 28 5 GHz channels flagged passive `NO_IR`) under the generic upstream `WCN6855` `board-2.bin`. A RAM-only boot test confirmed stock Android `bd_m16tgfgl.elf` stalls at `nw_wifi_stats.stage=2` with the upstream `LITE` `amss.bin`; automatic fallback to `run12` restored 2.4 GHz Wi-Fi cleanly.

@@ -4,7 +4,7 @@ schema_version = 1
 name = "marble"
 soc = "SM7475"
 os_profile = "ios-18.7.11-22H384"
-summary = "Experimental iOS 18.7.11 port for POCO F5 / Redmi Note 12 Turbo. Based on FoXLinne/UniXNU_marble. Local v83 observations are not a reproducible build or a working cellular claim."
+summary = "Experimental iOS 18.7.11 port for POCO F5 / Redmi Note 12 Turbo. Based on FoXLinne/UniXNU_marble. Local run12 verified dual-SIM 5G NSA data, 6.5-hour overnight wake, and unsigned open-source IPA install via AppSync 22H384; voice/VoLTE and 5 GHz Wi-Fi remain pending."
 
 [[area]]
 id = "configuration"
@@ -158,10 +158,10 @@ paths = ["feeds.toml","package/MarbleBluetooth.cpp"]
 inputs = ["Wi-Fi and Bluetooth hardware, compatible firmware and OS interfaces"]
 configuration = ["Ath12kWifi feed and Marble Bluetooth integration"]
 procedure = ["Check Wi-Fi and Bluetooth results separately from cellular registration."]
-findings = ["Upstream records Wi-Fi association and DHCP observations; no new AirDrop or BLE verification is claimed."]
+findings = ["2.4 GHz Wi-Fi works normally (-11 dBm nearby) and supports HTTPS and Wi-Fi-only public-key SSH. Under the generic upstream WCN6855 board-2.bin, 5 GHz is attenuated by ~55-60 dB (-83 dBm max, all 28 channels marked NO_IR). A RAM-only boot test confirmed stock Android bd_m16tgfgl.elf stalls at stage=2 with LITE amss.bin."]
 completion = ["Verify association, packet transfer, reconnect and Bluetooth behavior on the same build."]
-limits = ["Earlier Wi-Fi evidence is not proof of AirDrop, BLE or v83 reconnect stability."]
-next_action = ["Run and record separate association, transfer and reconnect checks on a pinned build."]
+limits = ["5 GHz attenuation remains unresolved with upstream LITE amss.bin. AirDrop and BLE pairing are not verified."]
+next_action = ["Evaluate a LITE-compatible BDF header/checksum test and skip 6 GHz channels during scans."]
 
 [[area.evidence]]
 kind = "source"
@@ -170,16 +170,16 @@ result = "Upstream source or documentation for this area; not verification of th
 
 [[area]]
 id = "cellular"
-status = "planned"
+status = "partial"
 components = []
-paths = ["package/MarbleQrtr.c","docs/IOS18-PORT.md"]
+paths = ["package/MarbleQrtr.c","scripts/cellular_phase1/marble_fat16.c","scripts/cellular_phase1/README.md","docs/IOS18-PORT.md"]
 inputs = ["Modem firmware, EFS/NV preservation, QRTR/QMI and compatible iOS telephony integration"]
-configuration = ["Marble QRTR source; the v82/v83 experiments are local, not reproduced from this commit"]
-procedure = ["Compare existing v82 and v83 observations before deciding on another device test."]
-findings = ["Local v83 reached userspace; the kernel enumerated 46 modem services and CommCenter opened AppleBaseband. Both rounds reported output did not return done, with no observed firmware transfer."]
-completion = ["Verify successful initialization before separate SIM registration, call, SMS, VoLTE and mobile-data checks."]
-limits = ["The early exit is unexplained. No SIM registration, call, SMS, VoLTE, IPA/QMAP data session or retail readiness is verified."]
-next_action = ["Identify the earliest failing updater step and its return code from existing evidence before considering a new instrumented test."]
+configuration = ["Marble QRTR source and Phase 1 Fixes A-H (MARBLE_VOICE_INPUTS=0); run12 is a local hardware-tested build"]
+procedure = ["Validate SIM registration, carrier display, and IPv4 cellular data separately from voice/VoLTE."]
+findings = ["Local run12 registered both physical USIMs on LTE/5G NSA (-90 dBm), displayed both carrier names, and passed live 5G NSA web browsing with Wi-Fi disabled."]
+completion = ["Verify voice calls, SMS, and VoLTE (Phase 2) in addition to Phase 1 data."]
+limits = ["Phase 1 covers data only. Voice, SMS, and VoLTE (MARBLE_VOICE_INPUTS=1) remain unimplemented."]
+next_action = ["Gather required audio/ACDB inputs and evaluate Phase 2 voice/VoLTE bring-up."]
 
 [[area.evidence]]
 kind = "source"
@@ -212,10 +212,10 @@ paths = ["package/MarbleBattery.cpp","package/MarbleCharging.cpp","package/Marbl
 inputs = ["Battery, charging, clocks and board power states"]
 configuration = ["Marble battery, charging and power manager source"]
 procedure = ["Record battery readings and transition behavior using a matched test image."]
-findings = ["Upstream contains board battery and charging integration; no new transition run was performed."]
+findings = ["A 6.5-hour overnight soak on run12 recorded 391/391 samples with zero cellular drops and clean screen wake; read-only telemetry reports level, voltage, current, temperature and USB power."]
 completion = ["Confirm telemetry units, charging behavior and safe sleep, wake and shutdown."]
-limits = ["No fresh power regression data for v83."]
-next_action = ["Collect a sleep/wake and charging matrix with source provenance."]
+limits = ["Charging curve, fast charging and hot-plug behavior remain unverified."]
+next_action = ["Collect a full charging curve and thermal profile on a pinned build."]
 
 [[area.evidence]]
 kind = "source"

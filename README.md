@@ -4,7 +4,7 @@
 
 Experimental **iOS 18.7.11 (22H384)** port for **POCO F5 / Redmi Note 12 Turbo** (`marble`, Snapdragon SM7475, Adreno 725). This is a fork of [FoXLinne/UniXNU_marble](https://github.com/FoXLinne/UniXNU_marble). The [iOS 16 port](https://github.com/sing0626/UniXNU-marble) is discontinued.
 
-**The local test device displayed the iOS Home Screen, and basic touch input responded. It is not ready for everyday phone use.** Every result below comes from our own December 16–18 hardware tests, including the maintainer’s December 18 hands-on confirmation. FoXLinne is credited as the source upstream, not as the source of these results. Results from earlier local candidates are not claims about v83 or a fresh build of the public fork.
+**The local test device runs iOS 18.7.11 with dual-SIM 5G NSA cellular data, 2.4 GHz Wi-Fi, 6.5-hour overnight sleep/wake stability, and on-device unsigned open-source IPA installs via AppSync 22H384. It is not yet ready for everyday phone use (voice/VoLTE and 5 GHz Wi-Fi remain pending).** Every result below comes from our own December 16–20 hardware tests on local candidate images (`v83` through `run12`). FoXLinne is credited as the source upstream, not as the source of these results. Results from local candidates are not claims about a fresh build of the public fork alone.
 
 ## Device status
 
@@ -15,12 +15,13 @@ Experimental **iOS 18.7.11 (22H384)** port for **POCO F5 / Redmi Note 12 Turbo**
 | Touch, keyboard and buttons | Basic touch and keyboard working | Control Center responded to taps on December 16. The maintainer confirmed on December 18 that keyboard input still worked normally. | Full gesture and hardware-button coverage is not documented. |
 | GPU and UI | Partial | The local device displayed the Lock Screen and Home Screen; v83 logs show the UI processes running. | GPU acceleration, Safari, games and long-run rendering are not verified by these observations. |
 | Video | Unverified | No local playback result was confirmed for this table. | Codecs, resolution and dropped frames are unverified. |
-| Wi-Fi and AirDrop | Wi-Fi and one HTTPS site tested | The maintainer loaded `https://google.com` over Wi-Fi on the device. A read-only v83 check also observed bidirectional Wi-Fi packets. | The single-site test does not establish throughput or reconnect behavior. AirDrop is not verified. |
+| Wi-Fi and AirDrop | 2.4 GHz working; 5 GHz attenuated | 2.4 GHz connects cleanly (up to `-11 dBm` nearby) and loads HTTPS sites; Wi-Fi-only public-key SSH helper verified. | 5 GHz scans are attenuated by ~55–60 dB (`-83 dBm` max, passive `NO_IR` channels) under the generic upstream `WCN6855` `board-2.bin`; stock Android `bd_m16tgfgl.elf` is incompatible with `LITE` `amss.bin`. AirDrop is not verified. |
 | Bluetooth | Partial | Round 6 confirmed Bluetooth could be enabled and disabled and could discover a nearby host. | Pairing with that host failed; audio and accessory compatibility are not verified. |
 | USB and debugging | Diagnostic access observed | The local test workflow captured diagnostic logs from the device. | Ordinary iOS USB pairing, hot-plug recovery and locked-screen behavior are not claimed. |
 | Speakers and haptics | Both speakers audible; low volume | The maintainer heard sound from both the top and bottom speakers, but reported low volume. | Playback after locking and physical haptics are not verified. |
-| Cellular and SIM | Blocked | v83 exposed modem services and CommCenter opened the baseband interface. No firmware transfer start was observed. | The updater returned no completion. SIM registration, calls, SMS, VoLTE and mobile data are unverified. |
-| Battery, charging and sleep | Telemetry observed | A read-only v83 check reported battery level, voltage, current and temperature, and detected USB input power. | A single reading does not establish a charging curve, fast charging, hot-plug behavior, standby drain or reliable wake. |
+| Cellular and SIM | Phase 1 dual-SIM 5G data working | `run12` (`MARBLE_VOICE_INPUTS=0`, Fixes A–H) registered both physical USIMs on LTE/5G NSA (`-90 dBm`), displayed both carrier names, and verified live 5G NSA web browsing with Wi-Fi disabled. | Phase 2 voice calls, SMS, and VoLTE remain unimplemented. |
+| Battery, charging and sleep | 6.5-hour overnight wake verified | A 6.5-hour overnight soak recorded `391/391` samples with zero cellular drops and clean screen wake; read-only checks report level, voltage, current, temperature and USB power. | Full charging curve, fast charging and hot-plug behavior remain unverified. |
+| App installation (AppSync 22H384) | Unsigned open-source IPA working | On-device `unixnu-appinst` install and launch verified with an unencrypted open-source IPA (`SimpMusic 2.8.0`) after the `application-identifier` repair in `AppSync.m`. | Encrypted App Store / FairPlay IPAs and Apple ID sign-in are unsupported and out of scope; apps require `MinimumOSVersion <= 18.7.11`. |
 | Camera, location and other sensors | Unverified | No local functional result was confirmed for this table. | No support claim. |
 
 ## What may be published
