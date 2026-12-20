@@ -7,7 +7,6 @@ static void put16(uint8_t *p, uint32_t v) {p[0] = (uint8_t)v; p[1] = (uint8_t)(v
 static void put32(uint8_t *p, uint32_t v) {put16(p, v); put16(p + 2, v >> 16);}
 
 #define CTRL_BYTES 20u  /* command and four words */
-#define MAX_PACKET 512u
 
 void qcom_qrtr_init(QcomQrtr *q, uint32_t local_node, QcomQrtrSend send, void *send_context)
 {
@@ -20,9 +19,9 @@ void qcom_qrtr_init(QcomQrtr *q, uint32_t local_node, QcomQrtrSend send, void *s
 
 static int emit(QcomQrtr *q, uint32_t type, uint32_t from_port, uint32_t node, uint32_t port, const uint8_t *data, uint32_t length)
 {
-    uint8_t packet[MAX_PACKET];
+    uint8_t *packet = q->txbuf;
     const uint32_t padded = (length + 3) & ~3u;
-    if (QCOM_QRTR_HEADER + padded > sizeof packet) return -1;
+    if (QCOM_QRTR_HEADER + padded > sizeof q->txbuf) return -1;
     put32(packet, 1);
     put32(packet + 4, type);
     put32(packet + 8, q->local_node);
@@ -66,6 +65,18 @@ void qcom_qrtr_start(QcomQrtr *q)
     if (!control(q, QCOM_QRTR_HELLO, 0)) q->hello_sent = 1;
 }
 
+void qcom_qrtr_set_route(QcomQrtr *q, QcomQrtrRoute route, void *context)
+{
+    q->route = route;
+    q->route_context = context;
+}
+
+int qcom_qrtr_del_client(QcomQrtr *q, uint32_t port)
+{
+    const uint32_t words[4] = {q->local_node, port, 0, 0};
+    return control(q, QCOM_QRTR_DEL_CLIENT, words);
+}
+
 int qcom_qrtr_find_remote(const QcomQrtr *q, uint32_t service)
 {
     for (uint32_t i = 0; i < q->remote_count; ++i) if (q->remote[i].service == service) return (int)i;
@@ -101,6 +112,7 @@ int qcom_qrtr_receive(QcomQrtr *q, const uint8_t *packet, uint32_t length)
         unsigned i = 0;
         while (i < q->local_count && q->local[i].port != dst_port) ++i;
         if (i < q->local_count) q->local[i].receive(q->local[i].context, q, dst_port, src_node, src_port, data, size);
+        else if (q->route && q->route(q->route_context, q, dst_port, src_node, src_port, data, size)) { }
         else q->rx_unrouted++;
         if (confirm) {  /* the sender waits for this before it sends more to the port */
             const uint32_t words[4] = {src_node, src_port, 0, 0};

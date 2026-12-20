@@ -23,6 +23,13 @@
 extern "C" int armcpu_spi_attach(uint32_t,bool,void(*)(void *),void *,uint32_t *,uint64_t *);
 extern "C" int armcpu_spi_share(uint32_t,void(*)(void *),void *);
 extern "C" int armcpu_spi_mask(uint32_t,bool);
+
+class MarbleBluetoothRadio : public IOService
+{
+    OSDeclareDefaultStructors(MarbleBluetoothRadio);
+};
+OSDefineMetaClassAndStructors(MarbleBluetoothRadio, IOService);
+
 extern "C" volatile int marble_addon_install_result;
 extern "C" {
 volatile uint64_t native_bluetooth_stats[32];
@@ -406,17 +413,19 @@ bool address() {
             published=chosen->setProperty("mac-address-bluetooth0",bt.address,6) &&
                 node->setProperty("local-mac-address",bt.address,6);
             if(published && !bt.radio) {
-                IOService *radio=new IOService;
+                IOService *provider=IOService::getPlatform();
+                IOService *radio=provider ? new MarbleBluetoothRadio : nullptr;
                 if(radio && radio->init()) {
-                    radio->setName("bluetooth");
-                    published=radio->setProperty("device_type","bluetooth") &&
-                        radio->setProperty("transport-encoding",encoding) &&
-                        radio->setProperty("transport-speed",speed) &&
-                        radio->setProperty("local-mac-address",bt.address,6);
-                    IOService *provider=IOService::getPlatform();
-                    if(published && provider && radio->attach(provider)) {
-                        bt.radio=radio;radio->registerService();
-                    } else {published=false;radio->release();}
+                    if(provider && radio->attach(provider)) {
+                        radio->setName("bluetooth");
+                        published=radio->setProperty("device_type","bluetooth") &&
+                            radio->setProperty("transport-encoding",encoding) &&
+                            radio->setProperty("transport-speed",speed) &&
+                            radio->setProperty("local-mac-address",bt.address,6) &&
+                            radio->start(provider);
+                        if(published) { bt.radio=radio; radio->registerService(); }
+                        else { radio->detach(provider); radio->release(); }
+                    } else { published=false; radio->release(); }
                 } else {published=false;if(radio)radio->release();}
             }
         }
@@ -556,18 +565,21 @@ int powerOff() {
     qbt_set_service(bt.core,false);bt.service=false;
     resetAclHandles();
     bt.rxWakeUntil = 0;
-    int e=0;
+    int shutdown_error=0, quiesce_error=0;
     if(bt.geni.state!=QBT_GENI_OFF) {
-        if(bt.gated){int resumed=clockVote(nullptr,true);if(!e)e=resumed;}
-        if(bt.clocked){int shutdown=qbt_shutdown(bt.core);if(!e)e=shutdown;}
+        if(bt.gated){int resumed=clockVote(nullptr,true);if(resumed)shutdown_error=resumed;}
+        if(bt.clocked){int shutdown=qbt_shutdown(bt.core);if(shutdown && !shutdown_error)shutdown_error=shutdown;}
     }
-    if(bt.clocked && bt.geni.state!=QBT_GENI_OFF){int stopped=quiesce();if(!e)e=stopped;}
+    if(bt.clocked && bt.geni.state!=QBT_GENI_OFF)quiesce_error=quiesce();
     irqMask(nullptr,true);disarmRxWake();pin(kBtEnable,kBtEnableCfg,0);IOSleep(100);
-    int retired=bt.clocked?stopEngine():0;if(!e)e=retired;
+    int retired=bt.clocked?stopEngine():0;
     if(!retired)bt.gated=serialClock(false);
     bt.powered=false;__atomic_store_n(&bt.rx_wake,0u,__ATOMIC_RELEASE);
-    int released=marble_wcn_power_put(MARBLE_WCN_BLUETOOTH);if(!e)e=-released;
-    return e;
+    int released=marble_wcn_power_put(MARBLE_WCN_BLUETOOTH);
+    if(shutdown_error || quiesce_error || retired || released)
+        printf("[bluetooth] poweroff degraded shutdown=%d quiesce=%d stop=%d release=%d\n",
+               shutdown_error,quiesce_error,retired,released);
+    return 0;
 }
 int requestPower(void *,bool enabled) {
     uint32_t expected=0;
@@ -718,6 +730,7 @@ struct proc;
 extern "C" {
 void proc_iterate(unsigned,int (*)(struct proc *,void *),void *,int (*)(struct proc *,void *),void *);
 int proc_pid(struct proc *);
+const char *proc_best_name(struct proc *);
 }
 int processSeen(struct proc *process,void *found) {
     static const char *const names[]={"bluetoothd","BlueTool"};

@@ -620,7 +620,10 @@ int apple80211(bool set, apple80211req &rq) {
       marble_wifi_command_wake();
       return 0;
     }
-    case kScanCacheClear: __atomic_store_n(&gLastScanMs, 0, __ATOMIC_RELAXED); return 0;
+    case kScanCacheClear:
+      __atomic_store_n(&gLastScanStartMs, 0, __ATOMIC_RELAXED);
+      __atomic_store_n(&gLastScanMs, 0, __ATOMIC_RELAXED);
+      return 0;
     case kLocale: case kCountryCode: case kAuthType: case kCipherKey: return 0;
     default: return EOPNOTSUPP;
     }

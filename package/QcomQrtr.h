@@ -14,7 +14,8 @@ extern "C" {
 #define QCOM_QRTR_PORT_CTRL 0xfffffffeu
 #define QCOM_QRTR_NODE_BROADCAST 0xffffffffu
 #define QCOM_QRTR_MAX_LOCAL 4u
-#define QCOM_QRTR_MAX_REMOTE 32u
+#define QCOM_QRTR_MAX_REMOTE 64u
+#define QCOM_QRTR_MAX_PACKET 2048u
 
 enum {
     QCOM_QRTR_DATA = 1, QCOM_QRTR_HELLO = 2, QCOM_QRTR_BYE = 3, QCOM_QRTR_NEW_SERVER = 4, QCOM_QRTR_DEL_SERVER = 5,
@@ -23,6 +24,9 @@ enum {
 };
 
 typedef struct QcomQrtr QcomQrtr;
+/* A data packet for a local port that has no registered service (e.g. the baseband bridge's dynamic QRTR ports). */
+typedef int (*QcomQrtrRoute)(void *context, QcomQrtr *q, uint32_t port, uint32_t node, uint32_t from_port, const uint8_t *data,
+                             uint32_t length);
 /* One packet of length bytes (header included); returns 0 when queued. */
 typedef int (*QcomQrtrSend)(void *context, const uint8_t *packet, uint32_t length);
 /* A data packet for one of our ports from node:port. */
@@ -34,12 +38,15 @@ struct QcomQrtr {
     uint8_t hello_sent, hello_received;
     QcomQrtrSend send;
     void *send_context;
+    QcomQrtrRoute route;
+    void *route_context;
     struct {uint32_t service, instance, port; QcomQrtrReceive receive; void *context;} local[QCOM_QRTR_MAX_LOCAL];
     uint32_t local_count;
     struct {uint32_t service, instance, node, port;} remote[QCOM_QRTR_MAX_REMOTE];
     uint32_t remote_count;
     /* counters for the log */
     uint32_t rx_packets, rx_data, rx_bad, rx_unrouted, tx_packets, tx_refused, resumes_sent;
+    uint8_t txbuf[QCOM_QRTR_MAX_PACKET];
 };
 
 void qcom_qrtr_init(QcomQrtr *q, uint32_t local_node, QcomQrtrSend send, void *send_context);
@@ -54,6 +61,10 @@ int qcom_qrtr_receive(QcomQrtr *q, const uint8_t *packet, uint32_t length);
 int qcom_qrtr_send_data(QcomQrtr *q, uint32_t from_port, uint32_t node, uint32_t port, const uint8_t *data, uint32_t length);
 /* Index of a remote service in the list, -1 when not announced. */
 int qcom_qrtr_find_remote(const QcomQrtr *q, uint32_t service);
+/* Installs a fallback receiver for DATA on local ports with no registered service. */
+void qcom_qrtr_set_route(QcomQrtr *q, QcomQrtrRoute route, void *context);
+/* Announces a closed local client port to the remote name service (DEL_CLIENT). */
+int qcom_qrtr_del_client(QcomQrtr *q, uint32_t port);
 
 /* ---- QMI messages carried in data packets: a 7-byte header (type, transaction, message id, length) and TLVs ---- */
 #define QCOM_QMI_HEADER 7u

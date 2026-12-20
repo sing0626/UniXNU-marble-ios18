@@ -14,6 +14,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <sys/stdio.h>
+#include <time.h>
 #include <stdlib.h>
 #include <string.h>
 #include "MarbleScreenGeometry.h"
@@ -180,6 +181,61 @@ static void installDictation(void)
     // Respect the opt-out before UIKit refreshes unavailable speech languages for the keyboard dock.
     if (signature(method, 'B', 0, ""))
         originalDictationAvailability = method_setImplementation(method, (IMP)dictationAvailable);
+}
+
+static IMP originalDictationConnectionAvailability;
+static IMP originalDictationAvailabilityNotification;
+static uint64_t lastDictationConnectionAvailability;
+static uint64_t lastDictationAvailabilityNotification;
+
+static bool dictationThrottleAllowed(uint64_t *last)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return true;
+    uint64_t stamp = (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
+    uint64_t previous = __atomic_load_n(last, __ATOMIC_RELAXED);
+    if (stamp >= previous && stamp - previous < 250000000ull) return false;
+    __atomic_store_n(last, stamp, __ATOMIC_RELAXED);
+    return true;
+}
+
+static void dictationConnectionAvailability(id self, SEL selector)
+{
+    if (!dictationThrottleAllowed(&lastDictationConnectionAvailability)) return;
+    ((void (*)(id, SEL))originalDictationConnectionAvailability)(self, selector);
+}
+
+static void dictationAvailabilityNotification(id self, SEL selector, id connection)
+{
+    if (!dictationThrottleAllowed(&lastDictationAvailabilityNotification)) return;
+    ((void (*)(id, SEL, id))originalDictationAvailabilityNotification)(self, selector, connection);
+}
+
+// AFNetworkAvailability floods AFDictationConnection availability callbacks on this port. Coalesce them
+// so the synchronous keyboard dock notification chain cannot pin the main thread on repeated glyph lookups.
+static void installDictationThrottle(void)
+{
+    if (!originalDictationConnectionAvailability) {
+        Class connection = objc_lookUpClass("AFDictationConnection");
+        if (connection) {
+            Method method = class_getInstanceMethod(connection, sel_registerName("_availabilityChanged"));
+            if (signature(method, 'v', 0, "")) {
+                originalDictationConnectionAvailability = method_getImplementation(method);
+                method_setImplementation(method, (IMP)dictationConnectionAvailability);
+            }
+        }
+    }
+    if (!originalDictationAvailabilityNotification) {
+        Class controller = objc_lookUpClass("UIDictationController");
+        if (controller) {
+            Method method = class_getInstanceMethod(controller,
+                sel_registerName("dictationConnnectionDidChangeAvailability:"));
+            if (signature(method, 'v', 1, "@")) {
+                originalDictationAvailabilityNotification = method_getImplementation(method);
+                method_setImplementation(method, (IMP)dictationAvailabilityNotification);
+            }
+        }
+    }
 }
 
 static BOOL resourceValue(id self, SEL selector, id *value, NSString *key, NSError **error)
@@ -477,6 +533,7 @@ static void install(void *context)
     __atomic_store_n(&queued, false, __ATOMIC_RELEASE);
     installNativeScreen();
     installDictation();
+    installDictationThrottle();
     if (installed) return;
     Class item = objc_lookUpClass("_UIStatusBarBatteryItem"), view = objc_lookUpClass("_UIBatteryView");
     Method update = class_getInstanceMethod(item, sel_registerName("applyUpdate:toDisplayItem:"));
@@ -549,5 +606,6 @@ __attribute__((constructor)) static void initialize(void)
     if (!strcmp(getprogname(), "PosterBoard")) installFileProtection();
     // Use UIKit's official Dynamic Island provider at the panel's native bounds.
     installNativeScreen();
+    installDictationThrottle();
     _dyld_register_func_for_add_image(imageAdded);
 }

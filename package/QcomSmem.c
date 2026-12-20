@@ -58,7 +58,9 @@ static int walk_uncached(const QcomSmem *smem, const QcomSmemPartition *p, uint1
         const uint32_t padding_header = pads >> 16;
         if ((uint64_t)at + ENTRY + padding_header + size > end) return QcomSmemCorrupt;
         if ((w0 >> 16) == item) {*found = 1; *at_out = at; return QcomSmemOk;}
-        at += ENTRY + padding_header + size;
+        const uint32_t step = ENTRY + padding_header + size;
+        if (!step) return QcomSmemCorrupt;
+        at += step;
     }
     if (at != end) return QcomSmemCorrupt;
     *at_out = at;
