@@ -4,7 +4,7 @@
 
 適用於 **POCO F5／Redmi Note 12 Turbo**（`marble`、Snapdragon SM7475、Adreno 725）的 **iOS 18.7.11（22H384）** 實驗性移植。本倉庫 fork 自 [FoXLinne/UniXNU_marble](https://github.com/FoXLinne/UniXNU_marble)。[iOS 16 移植](https://github.com/sing0626/UniXNU-marble)已停止維護。
 
-**本地測試裝置已實機運行 iOS 18.7.11，驗證真雙卡 5G NSA 數據上網、2.4 GHz Wi-Fi 與已恢復的 5 GHz 掃描（`NTM_TW220` BDF）、6.5 小時夜間休眠喚醒零跌線，以及透過 AppSync 22H384 安裝並啟動開源無簽名 IPA；但尚未適合作為日常主力手機（語音／VoLTE 與 5 GHz 實連吞吐量長測仍待驗證）。** 下表只採用我們 12 月 16 至 20 日的本地實機紀錄（`v83` 至 `run13`）。FoXLinne 僅列為原始碼的上游來源，不作為下表的測試依據。本地候選版本的結果不代表已在此公開 fork 的全新建置中單獨重現。
+**本地測試裝置已實機運行 iOS 18.7.11，驗證真雙卡 5G NSA 數據上網與雙卡 IMS／VoLTE／SMS 就緒、2.4 GHz 與 5 GHz Wi-Fi（`NTM_TW220` BDF）、Phase 2 語音／音訊驅動啟動（`IOAudio2Device` + `Forte` DSP）、6.5 小時夜間休眠喚醒零跌線（`run10` 量測），以及透過 AppSync 22H384 安裝並啟動開源無簽名 IPA；真實雙向 VoLTE 通話聲音、SMS 收發與 Phase 2／5 GHz 長測仍待驗證。** 下表只採用我們 12 月 16 至 20 日的本地實機紀錄（`v83` 至 `phase2_voice`）。FoXLinne 僅列為原始碼的上游來源，不作為下表的測試依據。本地候選版本的結果不代表已在此公開 fork 的全新建置中單獨重現。
 
 ## 裝置功能狀態
 
@@ -15,11 +15,11 @@
 | 觸控、鍵盤與實體按鍵 | 基本觸控與鍵盤可用 | 控制中心可點按，鍵盤輸入正常；`MarblePhoneUI.m`（`dfbf2c95`）加入聽寫可用性回呼節流以減少打字卡頓。 | 尚無完整手勢與實體按鍵的驗收紀錄。 |
 | GPU 與系統介面 | 部分觀察；已收錄渲染修補檔 | 裝置可渲染鎖定畫面、主畫面與 Safari 等介面。`patches/nativemetal/` 已收錄 3 份 NativeMetal 渲染修復 backport patch（IOSurface 呈現／程式識別、indirect texture heap、無協定 metallib 路徑），`MarbleMetal.c` 亦加入可選 overlay `ENOENT` 容錯。 | 尚未在此公開 fork 的全新建置上驗證持續遊戲與長時間繪圖效能。 |
 | 影片播放 | 尚未驗證 | 本表未確認本地影片播放結果。 | 編解碼格式、解析度與掉幀情況尚未驗證。 |
-| Wi-Fi 與 AirDrop | 2.4 GHz 正常；5 GHz 掃描已恢復（`run13`） | 2.4 GHz 可穩定連線並載入 HTTPS 網站；亦已驗證純 Wi-Fi 公鑰 SSH 通道。`run13` 改用上游 `LITE`-native `NTM_TW220`（`qmi-chip-id=18`）BDF 後，5 GHz 由 1 個 AP（`-83 dBm`）恢復至 55–61 個 AP（12–13 頻道含 DFS，最強 `-39` 至 `-41 dBm`），並於 `nw_cfg80211_control.c` 跳過 6 GHz 泛掃、`MarbleWifiNet.cpp` 改為動態 2.4/5 GHz 頻道表（補齊 DFS 52–144），同時停用 `org.unixnu.marblediag`（30 秒 jetsam 重啟迴圈）。 | 尚待實機連入 5 GHz AP 驗證吞吐量與長時間穩定性；`NTM_TW220` 在 2.4 GHz 近距離讀數較 `orig18` 低約 17 dB（`-27` 至 `-28 dBm`）。原廠 Android `bd_m16tgfgl.elf` 會令 `LITE` 版 `amss.bin` 觸發 `MHI_CB_EE_RDDM`。AirDrop 尚未驗證。 |
+| Wi-Fi 與 AirDrop | 2.4 GHz 與 5 GHz 可用（`run13`／`phase2`） | 已實機確認 2.4 GHz 與 5 GHz Wi-Fi 皆可用（改用上游 `LITE`-native `NTM_TW220` BDF 後，維護者已確認 5 GHz 可連網；掃描 55–61 個 AP 涵蓋 12–13 頻道含 DFS，最強 `-39` 至 `-41 dBm`），並於 `nw_cfg80211_control.c` 跳過 6 GHz 泛掃、`MarbleWifiNet.cpp` 改用動態 2.4/5 GHz + DFS 52–144 頻道表、停用 `org.unixnu.marblediag`（30 秒 jetsam 重啟迴圈），以及提供純 Wi-Fi 公鑰 SSH。 | 5 GHz 持續吞吐量與長時間穩定性仍待測；`NTM_TW220` 在 2.4 GHz 近距離讀數較 `orig18` 低約 17 dB（`-27` 至 `-28 dBm`）。原廠 Android `bd_m16tgfgl.elf` 會令 `LITE` 版 `amss.bin` 觸發 `MHI_CB_EE_RDDM`。AirDrop 尚未驗證。 |
 | 藍牙 | 部分可用；已收錄發佈與關機修復 | 第 6 輪確認藍牙可開關並搜尋到附近主機；`dfbf2c95` 補上 `MarbleBluetoothRadio` IOService 發佈與非阻塞關機修復。 | 與該主機配對失敗；音訊與配件相容性尚未驗證。 |
 | USB 與除錯 | 已觀察到除錯連線 | 本地測試流程曾成功擷取裝置除錯紀錄。 | 不宣稱已驗證一般 iOS USB 配對、熱插拔恢復或鎖定畫面下的行為。 |
 | 揚聲器與觸覺回饋 | 上下揚聲器皆有聲，音量偏低 | 維護者實際聆聽，確認上方與下方揚聲器均可出聲，但音量偏低。 | 尚未驗證鎖定畫面後的播放與實體觸覺回饋。 |
-| 行動通訊與 SIM | Phase 1 雙卡 5G 數據可用 | `run12`（`MARBLE_VOICE_INPUTS=0`，Fixes A–H）已讓兩張實體 USIM 同時註冊 LTE／5G NSA（`-90 dBm`）、雙雙顯示營運商名稱，並確認關閉 Wi-Fi 下可直接透過 5G NSA 瀏覽網頁。 | Phase 2 語音通話、簡訊與 VoLTE 尚未實作。 |
+| 行動通訊與 SIM | Phase 1 5G 數據可用；Phase 2 語音／IMS 已啟動 | `run12`–`phase2_voice` 已讓兩張實體 USIM 同時註冊 LTE／5G NSA（`-90 dBm`）、顯示雙營運商名稱，並確認關閉 Wi-Fi 可透過 5G 瀏覽網頁。`phase2_voice` 冷開機已確認雙卡 IMS PDN（`reg=2, ready=1, mtu=1500`）、VoLTE／WMS 就緒（`voice1/voice2`: `reg=2, svc=2, cell=1, volte=1, sms=1, sub=1`）、`MarbleCodecDevice`（22H384 `IOAudio2Device` 197/197 vtable 吻合，`ioa2=6`）、4 組語音電源軌、`LPASS`、`Forte` DSP 圖（`MVOICE01`）與底部麥克風輸入發佈（`input=1`）。 | 真實雙向 VoLTE 通話（聽筒／揚聲器／麥克風）、掛線釋放、SMS 實際收發及 Phase 2 過夜休眠長測仍待維護者實測。 |
 | 電池、充電與睡眠 | 已驗證 6.5 小時夜間喚醒 | 6.5 小時過夜監控紀錄 `391/391` 次取樣皆無基帶掉線且可正常亮屏喚醒；唯讀檢查可讀取電量、電壓、電流、溫度與 USB 供電。 | 完整充電曲線、快充與熱插拔行為尚未驗證。 |
 | App 安裝（AppSync 22H384） | 可安裝無簽名開源 IPA | 在 `AppSync.m` 補齊 `application-identifier` 修復觸發後，已透過機上 `unixnu-appinst` 成功安裝並啟動未加密開源 IPA（`SimpMusic 2.8.0`）。 | 不支援加密 App Store／FairPlay IPA 及 Apple ID 登入；目標 IPA 須符合 `MinimumOSVersion <= 18.7.11`。 |
 | 相機、定位與其他感測器 | 尚未驗證 | 本表未確認相關本地功能測試結果。 | 目前不宣稱支援。 |
