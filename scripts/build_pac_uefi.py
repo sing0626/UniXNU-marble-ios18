@@ -16,6 +16,10 @@ DEVICE = Path(__file__).resolve().parents[1]
 
 
 def build_applications(out, platform, stack):
+    # MARBLE_FIRMWARE_BINARIES: use prebuilt MarbleBoot EFI apps instead of rebuilding EDK2.
+    prebuilt = os.environ.get('MARBLE_FIRMWARE_BINARIES')
+    if prebuilt:
+        return Path(prebuilt)
     if platform.resolve() == (DEVICE / 'firmware').resolve():
         prepare_firmware()
     out.mkdir(parents=True, exist_ok=True)
