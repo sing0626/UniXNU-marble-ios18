@@ -11,12 +11,12 @@
 | 功能 | 狀態 | 已觀察到的結果 | 限制與待驗證項目 |
 | --- | --- | --- | --- |
 | 開機與儲存 | 已實機觀察 | v83 已掛載 SystemOS，並啟動 SpringBoard 與 backboardd。 | 不宣稱已驗證 Data 容量、分割區遷移或多次冷開機。 |
-| 螢幕顯示 | 已實機觀察 | 第 6 輪曾顯示鎖定畫面與主畫面，探針回報輸出為 1080 × 2400；維護者在裝置上使用 TestUFO，瀏覽器回報 120 Hz。 | 120 Hz 是瀏覽器測試讀值，未獨立量測面板，也不代表可持續維持 120 Hz。深度睡眠喚醒及完整亮度範圍尚未驗證。 |
-| 觸控、鍵盤與實體按鍵 | 基本觸控與鍵盤可用 | 12 月 16 日確認控制中心可點按；12 月 18 日維護者親自確認鍵盤輸入維持正常。 | 尚無完整手勢與實體按鍵的驗收紀錄。 |
-| GPU 與系統介面 | 部分觀察 | 本地裝置曾顯示鎖定畫面與主畫面；v83 紀錄顯示介面程序已啟動。 | 上述結果未驗證 GPU 加速、Safari、遊戲或長時間繪圖穩定性。 |
+| 螢幕顯示 | 已實機觀察；已補 20:9 模式 | 第 6 輪已顯示鎖定畫面與主畫面（`1080 × 2400`）；TestUFO 瀏覽器回報 120 Hz。`MarbleScanout.cpp` 補加 20:9 直接縮放模式（`1125 × 2500`、`960 × 2133`），`run12` 已通過 6.5 小時夜間喚醒驗證。 | 120 Hz 是瀏覽器測試讀值，未獨立量測面板，也不代表可持續維持 120 Hz。完整亮度範圍尚未驗證。 |
+| 觸控、鍵盤與實體按鍵 | 基本觸控與鍵盤可用 | 控制中心可點按，鍵盤輸入正常；`MarblePhoneUI.m`（`dfbf2c95`）加入聽寫可用性回呼節流以減少打字卡頓。 | 尚無完整手勢與實體按鍵的驗收紀錄。 |
+| GPU 與系統介面 | 部分觀察；已收錄渲染修補檔 | 裝置可渲染鎖定畫面、主畫面與 Safari 等介面。`patches/nativemetal/` 已收錄 3 份 NativeMetal 渲染修復 backport patch（IOSurface 呈現／程式識別、indirect texture heap、無協定 metallib 路徑），`MarbleMetal.c` 亦加入可選 overlay `ENOENT` 容錯。 | 尚未在此公開 fork 的全新建置上驗證持續遊戲與長時間繪圖效能。 |
 | 影片播放 | 尚未驗證 | 本表未確認本地影片播放結果。 | 編解碼格式、解析度與掉幀情況尚未驗證。 |
 | Wi-Fi 與 AirDrop | 2.4 GHz 正常；5 GHz 嚴重衰減 | 2.4 GHz 可穩定連線（近距離 `-11 dBm`）並載入 HTTPS 網站；亦已驗證純 Wi-Fi 公鑰 SSH 通道。 | 在通用上游 `WCN6855` `board-2.bin` 下，5 GHz 訊號衰減約 55–60 dB（最強僅 `-83 dBm`，全段標記被動 `NO_IR`）；原廠 Android `bd_m16tgfgl.elf` 與上游 `LITE` 版 `amss.bin` 不相容。AirDrop 尚未驗證。 |
-| 藍牙 | 部分可用 | 第 6 輪確認藍牙可開啟及關閉，也可搜尋到附近的測試主機。 | 與該主機配對失敗；音訊與配件相容性尚未驗證。 |
+| 藍牙 | 部分可用；已收錄發佈與關機修復 | 第 6 輪確認藍牙可開關並搜尋到附近主機；`dfbf2c95` 補上 `MarbleBluetoothRadio` IOService 發佈與非阻塞關機修復。 | 與該主機配對失敗；音訊與配件相容性尚未驗證。 |
 | USB 與除錯 | 已觀察到除錯連線 | 本地測試流程曾成功擷取裝置除錯紀錄。 | 不宣稱已驗證一般 iOS USB 配對、熱插拔恢復或鎖定畫面下的行為。 |
 | 揚聲器與觸覺回饋 | 上下揚聲器皆有聲，音量偏低 | 維護者實際聆聽，確認上方與下方揚聲器均可出聲，但音量偏低。 | 尚未驗證鎖定畫面後的播放與實體觸覺回饋。 |
 | 行動通訊與 SIM | Phase 1 雙卡 5G 數據可用 | `run12`（`MARBLE_VOICE_INPUTS=0`，Fixes A–H）已讓兩張實體 USIM 同時註冊 LTE／5G NSA（`-90 dBm`）、雙雙顯示營運商名稱，並確認關閉 Wi-Fi 下可直接透過 5G NSA 瀏覽網頁。 | Phase 2 語音通話、簡訊與 VoLTE 尚未實作。 |
@@ -34,6 +34,6 @@
 
 - [建置環境與本地輸入](docs/BUILDING.md) · [工作區指南](docs/WORKSPACE.md) · [除錯說明](docs/DEBUG.md)
 - [上游歷史紀錄與獨立的本地基頻附錄](docs/IOS18-PORT.md) · [UniXNU 移植紀錄](porting.toml) · [沿用的工作區中繼資料（非本地測試結果）](CURRENT.json)
-- [修補檔來源](patches/README.md) · [NativeMetal 配套分支](https://github.com/FoXLinne/NativeMetal/tree/port/marble-a725-ios18)
+- [修補檔來源](patches/README.md) · [NativeMetal 渲染修補檔](patches/nativemetal/README.md) · [Phase 1 基頻修復 A–H](scripts/cellular_phase1/README.md) · [AppSync 22H384 工具鏈](scripts/appsync/README.md) · [NativeMetal 配套分支](https://github.com/FoXLinne/NativeMetal/tree/port/marble-a725-ios18)
 
 本倉庫提供原始碼，並非可下載刷入的 ROM。建置與測試結果須註明確切候選版本與原始碼修訂版本。
