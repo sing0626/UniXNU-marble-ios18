@@ -4,6 +4,17 @@
 
 適用於 **POCO F5／Redmi Note 12 Turbo**（`marble`、Snapdragon SM7475、Adreno 725）的 **iOS 18.7.11（22H384）** 實驗性移植。本倉庫 fork 自 [FoXLinne/UniXNU_marble](https://github.com/FoXLinne/UniXNU_marble)。[iOS 16 移植](https://github.com/sing0626/UniXNU-marble)已停止維護。
 
+## 鳴謝與貢獻歸屬
+
+**非常感謝 [FoXLinne](https://github.com/FoXLinne)（`kaedehoshimi`）與上游 [UniXNU](https://github.com/UniXNU) 專案，完成整個 iOS 18.7.11（22H384）`marble` 核心移植**——包括 UEFI／DarwinBoot／RootStage、CPU 與 SMMU 啟動、UFS 與基礎 Data 佈局、顯示／背光、Goodix 觸控與實體按鍵、Adreno 725／GMU 搭配 [NativeMetal（`port/marble-a725-ios18`）](https://github.com/FoXLinne/NativeMetal/tree/port/marble-a725-ios18)、基礎 WCN6855 Wi-Fi／藍牙、AudioReach／ADSP／觸覺回饋、電源／電池管理，以及完整建置與除錯框架。
+
+**本 fork（`sing0626`）** 在 FoXLinne 基礎之上的新增內容僅包括：
+
+- **行動通訊 Phase 1 與 Phase 2**：雙卡 LTE／5G NSA 數據（`run12`，Fixes A–H）、雙向 VoLTE 通話、雙 IMS PDN、`MarbleCodecDevice` vtable、雙喇叭免提（`0x0029`）、`Receiver` HAL（`prec`）、聽筒 ↔ 免提即時切換，以及重複靜音 ↔ 解靜音修復（`phase2l_mute_fix`）。
+- **Wi-Fi 與藍牙**：改用 `NTM_TW220` BDF 支援 5 GHz Wi-Fi、動態 2.4/5 GHz + DFS 52–144 頻道表、跳過 6 GHz 泛掃、停用 `org.unixnu.marblediag`，以及 `MarbleBluetoothRadio` 發佈與非阻塞關機修復（`dfbf2c95`）。
+- **儲存、顯示、輸入與 GPU**：還原 `phase2m_storage` 64 GiB Data 容量回報（`disk0`/`disk1s1`）、20:9 直接縮放顯示模式（`1125 × 2500`、`960 × 2133`）、聽寫可用性節流（`MarblePhoneUI.m`）、收錄 NativeMetal 渲染修復 backport patch（`patches/nativemetal/`），以及 `MarbleMetal.c` 可選 `ENOENT` 容錯。
+- **App 安裝與 rootless `/var/jb`**：AppSync 22H384 工具鏈（`unixnu-appinst`、`MarbleInstaller v1.2`）及 Procursus（`/var/jb`）+ Sileo 2.5.1 GUI 裝套件（經 `marble-aptd` 實測於 `phase2p_sileo`）。
+
 **本地測試裝置已實機運行 iOS 18.7.11（`phase2p_sileo` 已刷入 `boot_a`），驗證真雙卡 5G NSA 數據上網與雙向 VoLTE 通話（雙喇叭免提 `0x0029`、聽筒 ↔ 免提即時切換、重複靜音 ↔ 解靜音）、64 GiB 儲存容量回報（`phase2m_storage`，設定頁顯示 `69 GB`）、2.4 GHz 與 5 GHz Wi-Fi（`NTM_TW220` BDF）、6.5 小時夜間休眠喚醒零跌線（`run10` 量測）、機上離線 IPA 安裝器（`MarbleInstaller v1.2`），以及 Procursus rootless（`/var/jb`）+ Sileo 2.5.1 GUI 裝套件（經本機 Unix socket daemon `marble-aptd` 實測裝入 `nano 7.2`）。SIM 1 通話測試、SMS 實測、來電快接競爭條件（`mvSent`）、`marble-aptd` 開機自啟與 Phase 2／5 GHz 長測仍待驗證。** 下表只採用我們 12 月 16 至 21 日的本地實機紀錄（`v83` 至 `phase2p_sileo`）。FoXLinne 僅列為原始碼的上游來源，不作為下表的測試依據。本地候選版本的結果不代表已在此公開 fork 的全新建置中單獨重現。
 
 ## 裝置功能狀態
