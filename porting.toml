@@ -4,256 +4,256 @@ schema_version = 1
 name = "marble"
 soc = "SM7475"
 os_profile = "ios-18.7.11-22H384"
-summary = "Experimental iOS 18.7.11 port for POCO F5 / Redmi Note 12 Turbo. Based on FoXLinne/UniXNU_marble. Local run12 verified dual-SIM 5G NSA data, 6.5-hour overnight wake, and unsigned open-source IPA install via AppSync 22H384; voice/VoLTE and 5 GHz Wi-Fi remain pending."
+summary = "Experimental iOS 18.7.11 (22H384) port for POCO F5 / Redmi Note 12 Turbo, based on FoXLinne/UniXNU_marble. Local candidate phase2p_sileo (flashed to boot_a) runs dual-SIM 5G NSA data, two-way VoLTE call audio (dual-speaker speakerphone, live Earpiece/Speaker switching, repeated Mic Mute/Unmute), 2.4/5 GHz Wi-Fi (NTM_TW220 BDF), 64 GiB Data storage reporting (phase2m_storage), 6.5-hour overnight sleep/wake stability (measured on run10), on-device offline IPA installs (MarbleInstaller v1.2), and rootless Procursus (/var/jb) + Sileo 2.5.1. SIM 1 voice calls, SMS, incoming quick-answer race (mvSent), marble-aptd cold-boot auto-start, long-run 5 GHz/Phase 2 sleep soak, and clean-build verification remain pending."
 
 [[area]]
 id = "configuration"
-status = "planned"
+status = "implemented"
 components = ["ArmDTPlatform","SoftwareAES","AppleKeyStoreState"]
 paths = ["board.toml","feeds.toml","configs/marble_ios18_defconfig","patches/xnu/series"]
 inputs = ["SM7475 board, iOS 18.7.11 (22H384), pinned upstream inputs"]
 configuration = ["board.os_profile, feeds.toml, the iOS 18 defconfig and ordered XNU patch series"]
 procedure = ["Review selected components and pinned inputs before attempting a build."]
-findings = ["The fork inherits the upstream iOS 18 configuration; this documentation change does not alter it."]
+findings = ["The fork inherits the upstream iOS 18.7.11 (22H384) configuration with board.toml schema v2 and ordered XNU patch series."]
 completion = ["A clean source checkout resolves every required input and produces a reproducible build."]
-limits = ["No clean build was run for this record."]
+limits = ["No clean build from a fresh checkout was run for this record."]
 next_action = ["Record the exact resolved revisions and verify a clean build."]
 
 [[area.evidence]]
 kind = "source"
 reference = "board.toml"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Board configuration and component selections for iOS 18.7.11 (22H384); not clean-build verification."
 
 [[area]]
 id = "firmware"
-status = "planned"
+status = "implemented"
 components = ["DarwinBoot"]
 paths = ["firmware/**","package/MarblePkg/**"]
 inputs = ["Marble UEFI, DarwinBoot and a local matching payload"]
 configuration = ["board.toml firmware.dsc, firmware.fd and payload.loader"]
 procedure = ["Check the firmware and system image identities before correlating prior boot results."]
-findings = ["The board uses a UEFI firmware loader; the local v83 experiment reached userspace."]
+findings = ["The board uses a UEFI firmware loader; local candidates v83 through phase2p_sileo cold-booted from boot_a into iOS 18.7.11 userspace."]
 completion = ["Record repeatable boot and a matching firmware and payload handoff."]
-limits = ["v83 is a local experiment, not a firmware release or a build of this exact source commit."]
+limits = ["Local candidates v83 through phase2p_sileo are not published firmware releases or clean builds of this exact source commit."]
 next_action = ["Pin the tested firmware and payload revisions before a new boot test."]
 
 [[area.evidence]]
 kind = "source"
 reference = "board.toml"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Firmware loader configuration and source layout; not a published firmware release."
 
 [[area]]
 id = "cpu"
-status = "planned"
+status = "implemented"
 components = ["ArmCpu"]
 paths = ["package/MarbleCpu.cpp","package/MarbleCpuSleep.c","dts/marble.dts"]
 inputs = ["SM7475 CPU topology, PSCI, GIC and platform timer"]
 configuration = ["MarbleCpu implementation and board DTS"]
 procedure = ["Compare declared topology and interrupt paths against measured bring-up evidence."]
-findings = ["Board-specific CPU and idle integration exists in the upstream source."]
+findings = ["Board-specific CPU and idle integration is implemented in MarbleCpu.cpp, MarbleCpuSleep.c, and dts/marble.dts."]
 completion = ["Verify CPU entry, timer interrupts, IPIs and idle transitions for the enabled cores."]
-limits = ["No fresh timer, IPI or core-coverage measurements accompany this fork setup."]
+limits = ["No fresh timer, IPI or core-coverage measurements accompany this record."]
 next_action = ["Record CPU affinity and timer/IPI results from a pinned candidate."]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/MarbleCpu.cpp"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Board CPU integration source; not a fresh timer/IPI measurement."
 
 [[area]]
 id = "memory"
-status = "planned"
+status = "implemented"
 components = ["ArmSmmu4K"]
 paths = ["dts/marble.dts","package/MarbleAppsSmmu.c"]
 inputs = ["DRAM handoff, reservations and DMA-capable device buffers"]
 configuration = ["Board DTS, payload.dram_size and Apps SMMU integration"]
 procedure = ["Review declared intervals against the actual firmware handoff and chip variant."]
-findings = ["The source includes Apps SMMU integration; the configured DRAM profile is not an inventory of all retail variants."]
+findings = ["The source includes Apps SMMU integration and board DTS memory configuration."]
 completion = ["Validate reserved ranges and DMA mappings without overlaps on the tested device."]
-limits = ["No new DRAM map, coherency or DMA validation was run."]
+limits = ["The configured DRAM profile is not an inventory of all retail variants; no new DRAM map, coherency or DMA validation was run."]
 next_action = ["Compare the selected variant's map and tested device mappings."]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/MarbleAppsSmmu.c"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Apps SMMU integration source; not a retail-variant memory validation."
 
 [[area]]
 id = "storage"
-status = "planned"
+status = "implemented"
 components = ["RamBlock"]
 paths = ["package/MarbleUfs.cpp","package/MarbleRootDisk.cpp"]
 inputs = ["UFS host, root image and persistent Data kept separate"]
-configuration = ["Marble UFS and root-disk implementations"]
-procedure = ["Compare root-mount and Data results against the boot record for the exact candidate."]
-findings = ["The local v83 candidate reached userspace; this does not establish persistent Data integrity."]
+configuration = ["Marble UFS and root-disk implementations with marble-storage-capacity.patch and Data-first disk ordering (disk0/disk1s1)"]
+procedure = ["Compare root-mount and Data capacity results against the boot record for the exact candidate."]
+findings = ["phase2m_storage and phase2p_sileo restored marble-storage-capacity.patch, _marble_storage_capacity, and Data-first disk ordering (disk0/disk1s1). df -h reports 64Gi on / and /private/var, and iOS Settings displays positive storage (5.04 GB of 69 GB used)."]
 completion = ["Demonstrate repeatable root mounts and confirm preservation of existing partitions and Data."]
-limits = ["No partition operation was run for this record."]
-next_action = ["Collect repeated boot and root-mount outcomes on a pinned test image."]
+limits = ["Partition migration and repeated multi-day cold-boot soak are not claimed."]
+next_action = ["Collect repeated cold-boot and Data-integrity results on a pinned test image."]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/MarbleUfs.cpp"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "UFS driver source; sanitized phase2m_storage/phase2p_sileo observations are summarized in README.md."
 
 [[area]]
 id = "display"
-status = "planned"
+status = "implemented"
 components = ["GopFramebuffer"]
 paths = ["package/MarbleDisplay.cpp","package/MarbleBacklight.cpp","package/MarbleScanout.cpp"]
 inputs = ["Firmware framebuffer and Marble display/backlight path"]
-configuration = ["Initial GOP framebuffer and board display driver"]
+configuration = ["Initial GOP framebuffer and board display driver with 20:9 direct-scale modes"]
 procedure = ["Compare the firmware handoff with userspace presentation records."]
-findings = ["MarbleScanout.cpp adds 20:9 direct-scale modes (1125x2500, 960x2133), and run12 passed a 6.5-hour overnight wake check."]
+findings = ["Round 6 displayed the Lock Screen and Home Screen (1080x2400), and the maintainer's TestUFO browser test reported 120 Hz. MarbleScanout.cpp adds 20:9 direct-scale modes (1125x2500, 960x2133), and run12 passed a 6.5-hour overnight wake check."]
 completion = ["Verify geometry, brightness, presentation and resume without corruption."]
-limits = ["Resolution, frame pacing and long-run stability were not measured for v83."]
-next_action = ["Identify the mode and capture presentation results for a pinned image."]
+limits = ["The TestUFO reading is browser-reported, not an independent panel measurement or proof of sustained 120 Hz. Full brightness range remains unverified."]
+next_action = ["Measure independent frame pacing and full brightness range on a pinned image."]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/MarbleDisplay.cpp"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Display driver source; sanitized observations are summarized in README.md."
 
 [[area]]
 id = "input"
-status = "planned"
+status = "implemented"
 components = ["QcomGeniSpi"]
 paths = ["package/MarbleTouch.cpp","package/MarbleButtons.cpp","package/MarbleHid18.cpp"]
 inputs = ["Touch controller, board input bus and physical buttons"]
-configuration = ["Marble input drivers and QcomGeniSpi component selection"]
+configuration = ["Marble input drivers, QcomGeniSpi component selection, and dictation throttling in MarblePhoneUI.m (dfbf2c95)"]
 procedure = ["Review source and retain separate evidence for touch, keys and recovery input."]
-findings = ["Upstream contains board input integration; no new input results were collected in the baseband round."]
+findings = ["Basic touch and keyboard input work on-device (Control Center responded to taps; keyboard input verified), and dictation availability throttling was added in MarblePhoneUI.m (dfbf2c95)."]
 completion = ["Verify coordinates, gestures and keys in iOS, including after resume."]
-limits = ["No fresh input verification is claimed here."]
-next_action = ["Record physical touch and key behavior independently from modem work."]
+limits = ["Full gesture and hardware-button coverage is not documented."]
+next_action = ["Record physical multi-touch gesture and hardware-button behavior on a pinned candidate."]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/MarbleTouch.cpp"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Touch input driver source; sanitized observations are summarized in README.md."
 
 [[area]]
 id = "gpu"
-status = "planned"
+status = "implemented"
 components = []
 paths = ["package/MarbleGpu.cpp","package/MarbleAdreno.cpp","package/MarbleGmu.cpp","package/MarbleMetal.c","patches/nativemetal/README.md"]
 inputs = ["Adreno 725 and matching GMU, kernel and graphics frontend"]
 configuration = ["Marble Adreno/GMU source, optional overlay ENOENT fallback in MarbleMetal.c, and NativeMetal render-fix patches"]
 procedure = ["Match exact kernel/frontend revisions before comparing frame and fence results."]
-findings = ["Three NativeMetal render-fix backport patches (based on 384e1a1) are archived under patches/nativemetal/ alongside optional overlay ENOENT fallback in MarbleMetal.c."]
+findings = ["Lock Screen, Home Screen, Safari, and UI apps render on-device. Three NativeMetal render-fix backport patches (IOSurface presentation/program identity, indirect texture heaps, scheme-less metallib paths) are archived under patches/nativemetal/ alongside optional overlay ENOENT fallback in MarbleMetal.c."]
 completion = ["Verify sustained frames and fences without GPU faults on a pinned build."]
-limits = ["No new GPU run was performed during this documentation update."]
+limits = ["Sustained gaming and long-run rendering benchmarks remain unverified on a clean build of this fork."]
 next_action = ["Link reproducible rendering and stability results to matching revisions."]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/MarbleGpu.cpp"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "GPU driver source; render-fix patches are documented under patches/nativemetal/README.md."
 
 [[area]]
 id = "network"
-status = "planned"
+status = "implemented"
 components = []
 paths = ["feeds.toml","package/MarbleBluetooth.cpp"]
 inputs = ["Wi-Fi and Bluetooth hardware, compatible firmware and OS interfaces"]
-configuration = ["Ath12kWifi feed and Marble Bluetooth integration"]
+configuration = ["Ath12kWifi feed with NTM_TW220 BDF, dynamic 2.4/5 GHz + DFS 52-144 channel list, 6 GHz wildcard scan skip, org.unixnu.marblediag disabled, and MarbleBluetoothRadio power-off fixes (dfbf2c95)"]
 procedure = ["Check Wi-Fi and Bluetooth results separately from cellular registration."]
-findings = ["2.4 GHz Wi-Fi works normally (-11 dBm nearby) and supports HTTPS and Wi-Fi-only public-key SSH. Under the generic upstream WCN6855 board-2.bin, 5 GHz is attenuated by ~55-60 dB (-83 dBm max, all 28 channels marked NO_IR). A RAM-only boot test confirmed stock Android bd_m16tgfgl.elf stalls at stage=2 with LITE amss.bin."]
+findings = ["2.4 GHz and 5 GHz Wi-Fi both verified on-device (run13/phase2 after NTM_TW220 BDF switch: 55-61 APs scanned across 12-13 channels including DFS, -39 to -41 dBm max), with Wi-Fi-only public-key SSH. Bluetooth can enable/disable and discover a nearby host; dfbf2c95 adds MarbleBluetoothRadio IOService publication and non-blocking power-off."]
 completion = ["Verify association, packet transfer, reconnect and Bluetooth behavior on the same build."]
-limits = ["5 GHz attenuation remains unresolved with upstream LITE amss.bin. AirDrop and BLE pairing are not verified."]
-next_action = ["Evaluate a LITE-compatible BDF header/checksum test and skip 6 GHz channels during scans."]
+limits = ["Sustained 5 GHz throughput/stability soak remains pending; NTM_TW220 reads ~17 dB lower than orig18 on 2.4 GHz (-27 to -28 dBm nearby). Stock Android bd_m16tgfgl.elf triggers MHI_CB_EE_RDDM on LITE amss.bin. Bluetooth pairing, audio, accessories, and AirDrop are not verified."]
+next_action = ["Run a sustained 5 GHz soak and investigate Bluetooth pairing and accessory compatibility."]
 
 [[area.evidence]]
 kind = "source"
-reference = "docs/IOS18-PORT.md"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+reference = "README.md"
+result = "Sanitized summary of local run13/phase2 Wi-Fi and Bluetooth observations; not a public reproduction artifact."
 
 [[area]]
 id = "cellular"
-status = "partial"
+status = "implemented"
 components = []
 paths = ["package/MarbleQrtr.c","scripts/cellular_phase1/marble_fat16.c","scripts/cellular_phase1/README.md","docs/IOS18-PORT.md"]
 inputs = ["Modem firmware, EFS/NV preservation, QRTR/QMI and compatible iOS telephony integration"]
-configuration = ["Marble QRTR source and Phase 1 Fixes A-H (MARBLE_VOICE_INPUTS=0); run12 is a local hardware-tested build"]
-procedure = ["Validate SIM registration, carrier display, and IPv4 cellular data separately from voice/VoLTE."]
-findings = ["Local run12 registered both physical USIMs on LTE/5G NSA (-90 dBm), displayed both carrier names, and passed live 5G NSA web browsing with Wi-Fi disabled."]
-completion = ["Verify voice calls, SMS, and VoLTE (Phase 2) in addition to Phase 1 data."]
-limits = ["Phase 1 covers data only. Voice, SMS, and VoLTE (MARBLE_VOICE_INPUTS=1) remain unimplemented."]
-next_action = ["Gather required audio/ACDB inputs and evaluate Phase 2 voice/VoLTE bring-up."]
+configuration = ["Marble QRTR source, Phase 1 Fixes A-H, and Phase 2 VoLTE voice/IMS stack on phase2l_mute_fix"]
+procedure = ["Validate SIM registration, carrier display, IPv4 cellular data, IMS PDNs, and VoLTE voice routing separately."]
+findings = ["run12 through phase2l_mute_fix registered both physical USIMs on LTE/5G NSA (-90 dBm), displayed both carrier names, and passed live 5G browsing with Wi-Fi off. phase2l_mute_fix cold-booted from boot_a with dual IMS PDNs (reg=2, ready=1, mtu=1500), MarbleCodecDevice (IOAudio2Device 22H384 197/197 vtable match, ioa2=6), all 4 voice power rails, LPASS, and Forte DSP (MVOICE01 packs). Live call testing verified dual-speaker speakerphone (0x0029), Receiver HAL endpoint (prec) with MarbleUiPolicy.c offline stubs gated behind marble-modem != 1, Earpiece/Speaker switching (34 consecutive toggles, err=0), and repeated Mic Mute/Unmute via AVSystemController_UplinkMuteAttribute bridged over write(/dev/marble-speaker) plus !link[23] post-settle HPF gating (3 rounds, mSw=6)."]
+completion = ["Verify SIM 1 calls, dual-SIM DDS switching, SMS, incoming quick-answer race, Bluetooth HFP/SCO, and overnight Phase 2 sleep soak."]
+limits = ["SIM 1 voice call and dual-SIM DDS switching, real SMS send/receive, incoming quick-answer race (mvSent), Bluetooth HFP/SCO, clean debug-ring removal (500 ms hal_final cleanup hung MobilePhone during A/B testing), and Phase 2 overnight sleep soak remain pending."]
+next_action = ["Test SIM 1 voice calls and SMS, resolve the incoming quick-answer race (mvSent), and run a Phase 2 overnight soak."]
 
 [[area.evidence]]
 kind = "source"
-reference = "docs/IOS18-PORT.md"
-result = "Sanitized summary of local observations; not a public reproduction or device-verification artifact."
+reference = "README.md"
+result = "Sanitized summary of local run12-phase2l_mute_fix cellular and VoLTE observations; not a public reproduction artifact."
 
 [[area]]
 id = "audio"
-status = "planned"
+status = "implemented"
 components = []
 paths = ["package/MarbleAudio.cpp","package/MarbleAdsp.cpp","package/MarbleHaptics.cpp"]
 inputs = ["ADSP, audio routes, speaker and haptic hardware"]
-configuration = ["MarbleAudio, MarbleAdsp and MarbleHaptics integration"]
-procedure = ["Treat route bring-up, lock-screen playback and haptics as separate checks."]
-findings = ["Upstream has audio integration and prior speaker caveats; the v83 baseband round did not verify audio."]
-completion = ["Verify stable playback, recording and haptics through lock and resume."]
-limits = ["No fresh speaker, capture or haptics result here."]
-next_action = ["Run separate audio and haptic acceptance checks after pinning a test candidate."]
+configuration = ["MarbleAudio, MarbleAdsp, MarbleHaptics, and Phase 2 VoLTE route/codec integration (AW88263 0x34+0x35, GPIO 52 = 0, Receiver HAL endpoint prec)"]
+procedure = ["Treat media speaker volume, VoLTE call routing, lock-screen playback, and haptics as separate checks."]
+findings = ["Both top and bottom speakers are audible for media (low volume reported). On phase2l_mute_fix, live VoLTE testing verified loud echo-free dual-speaker speakerphone (0x0029, AW88263 0x34+0x35, GPIO 52 = 0), Receiver HAL endpoint (prec), Earpiece/Speaker switching (34 consecutive toggles, err=0), and repeated Mic Mute/Unmute with !link[23] post-settle HPF gating."]
+completion = ["Verify media volume tuning, stable playback, recording, and haptics through lock and resume."]
+limits = ["Media volume remains low; playback after locking and physical haptics are not verified."]
+next_action = ["Tune media speaker gain and run separate lock-screen playback, capture, and haptic acceptance checks."]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/MarbleAudio.cpp"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Audio driver source; sanitized phase2l_mute_fix VoLTE audio observations are summarized in README.md."
 
 [[area]]
 id = "power"
-status = "planned"
+status = "implemented"
 components = []
 paths = ["package/MarbleBattery.cpp","package/MarbleCharging.cpp","package/MarblePmgr.cpp"]
 inputs = ["Battery, charging, clocks and board power states"]
 configuration = ["Marble battery, charging and power manager source"]
 procedure = ["Record battery readings and transition behavior using a matched test image."]
-findings = ["A 6.5-hour overnight soak on run12 recorded 391/391 samples with zero cellular drops and clean screen wake; read-only telemetry reports level, voltage, current, temperature and USB power."]
+findings = ["A 6.5-hour overnight soak (measured on run10, also cited for run12 wake check) recorded 391/391 samples with zero cellular drops and clean screen wake; read-only telemetry reports level, voltage, current, temperature and USB power."]
 completion = ["Confirm telemetry units, charging behavior and safe sleep, wake and shutdown."]
-limits = ["Charging curve, fast charging and hot-plug behavior remain unverified."]
-next_action = ["Collect a full charging curve and thermal profile on a pinned build."]
+limits = ["Full charging curve, fast charging, hot-plug behavior, and long-run 5 GHz/Phase 2 sleep soak remain unverified."]
+next_action = ["Collect a full charging curve, thermal profile, and Phase 2 sleep soak on a pinned build."]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/MarbleBattery.cpp"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Battery and power driver source; sanitized overnight soak summary is in README.md."
 
 [[area]]
 id = "packaging"
-status = "planned"
+status = "implemented"
 components = ["XnuPrelink"]
 paths = ["board.toml","docs/BUILDING.md","patches/xnu/series"]
 inputs = ["Matching iOS 18.7.11 input, XNU source and required locally supplied payload and firmware"]
-configuration = ["Board payload and kernel settings, the documented build workflow and ordered patches"]
+configuration = ["Board payload and kernel settings, documented build workflow, AppSync 22H384 (unixnu-appinst, MarbleInstaller v1.2), and rootless Procursus (/var/jb) + Sileo 2.5.1"]
 procedure = ["Resolve inputs and record source and output hashes before any device validation."]
-findings = ["This fork is an iOS 18 source baseline; the local v83 image is not published."]
+findings = ["This fork is an iOS 18.7.11 source baseline. On-device offline IPA installs (SimpMusic 2.8.0, LiveContainer via unixnu-appinst and MarbleInstaller v1.2) and rootless Procursus (/var/jb) + Sileo 2.5.1 GUI package installs (libmagic1 5.45 and nano 7.2 via marble-aptd Unix socket daemon, working around MNT_NOSUID on /private/var) are verified on phase2p_sileo."]
 completion = ["Build from a pinned checkout with declared inputs and a verifiable artifact manifest."]
-limits = ["No system image, development firmware, backup, or complete reproducible v83 build is provided."]
-next_action = ["Verify the documented build in a clean environment with required inputs supplied locally."]
+limits = ["No system image, development firmware, backup, or clean-build artifact is published. Encrypted App Store/FairPlay IPAs, Apple ID sign-in, and TrollStore are out of scope. marble-aptd cold-boot auto-start is pending due to read-only rootfs /Library/LaunchDaemons."]
+next_action = ["Wire marble-aptd auto-start on cold boot and verify the documented build in a clean environment."]
 
 [[area.evidence]]
 kind = "source"
 reference = "docs/BUILDING.md"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Build workflow documentation; sanitized AppSync/Sileo observations are summarized in README.md."
 
 [[area]]
 id = "diagnostics"
-status = "planned"
+status = "implemented"
 components = []
 paths = ["docs/DEBUG.md","docs/IOS18-PORT.md","CURRENT.json"]
 inputs = ["Source revision, candidate identity and minimal sanitized observations"]
 configuration = ["Upstream debug procedure and fork's published status summary"]
 procedure = ["Correlate the first failing event across logs; separate evidence and hypotheses."]
-findings = ["Missing completion is observed; the underlying updater return code was not captured."]
+findings = ["The local test workflow captures diagnostic logs from the device and publishes sanitized summaries in README.md and docs/IOS18-PORT.md for candidates v83 through phase2p_sileo."]
 completion = ["A candidate-specific result includes source revision, method and shareable evidence."]
-limits = ["Raw logs and private device data are intentionally not published."]
-next_action = ["Find a non-invasive way to distinguish the first failure branch before repeating the experiment."]
+limits = ["Raw logs and private device data are intentionally not published. Ordinary iOS USB pairing, hot-plug recovery, and locked-screen behavior are not claimed."]
+next_action = ["Document reproducible diagnostic capture and USB pairing checks for a pinned candidate."]
 
 [[area.evidence]]
 kind = "source"
 reference = "docs/DEBUG.md"
-result = "Upstream source or documentation for this area; not verification of this fork's build."
+result = "Troubleshooting and diagnostic workflow documentation; not raw device logs."
